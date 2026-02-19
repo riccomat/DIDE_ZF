@@ -1,0 +1,1344 @@
+\chapter{Basics}
+
+\section{DIDE für Dummies}
+\textnormal{Tipps für schnelles Lösen:}
+\begin{itemize}
+    \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item Das gate-level Schema ohne Hierarchie Stufen ergibt einfach ein logisches Gate Schema
+    \item Output Zuweisung ausserhalb von rising\_edge Bedingung generiert einen Latch, anstelle eines FF oder Registers
+\end{itemize}
+
+\subsection{Gatter}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.5\columnwidth]{Bilder/Bild_2025-06-11_162159360.png}
+\end{figure}
+
+\section{Zweierkomplement}
+\textnormal{Das Zweierkomplement wird wiefolgt gebildet. Es sei eine Zahl $z$ eine signed Zahl im Zweierkomplement:}
+\begin{equation*}
+    z = 1011.110
+\end{equation*}
+
+\textnormal{Die Zahl wird invertiert und dann +1Bit gerechnet:}
+\begin{equation*}
+    \overline{z} = 0100.001 \quad |z| = \overline{z} + 1 = 0100.010 \hat{=} 4.25
+\end{equation*}
+
+\textnormal{Die Zahl war also:}
+\begin{equation*}
+    z = -|z| = -4.25
+\end{equation*}
+
+\section{IEEE std\_logic\_1164}
+\textnormal{Die Std Logic beinhaltet zwei binäre Datentypen: binär (1, 0) und boolean (true, false). Um aber reale Schaltungen abbilden zu können, müssen mehr verschiedene Dinge abgebildet werden. Deswegen wurde ein 9-Wertiges Logiksystem mit folgenden Zuständen definiert:}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.5\columnwidth]{Bilder/Bild_2025-03-05_091526797.png}
+\end{figure}
+\newcolumn
+
+\begin{table}[H]
+    \centering
+    \tabularcount
+    \begin{tabular}{c | c | c | c | c | p{4cm} }
+        \textbf{Y} & \textbf{S1} & \textbf{S2} & \textbf{S3} & \textbf{S4} & \textbf{Description}\\
+        \hline
+        U & \mintinline{C}{0} & \mintinline{C}{0} & \mintinline{C}{0} & \mintinline{C}{0} & Unitialized (Sim, $t=0$)\\
+        \hline
+        X & \mintinline{C}{1} & \mintinline{C}{0} & \mintinline{C}{1} & \mintinline{C}{0} & Forcing Unknown (Sim)\\
+        &&&&& \textbf{Do not use!}\\
+        \hline
+        0 & \mintinline{C}{0} & \mintinline{C}{0} & \mintinline{C}{1} & \mintinline{C}{0} & Forcing Low (Synt, Sim)\\
+        \hline
+        1 & \mintinline{C}{1} & \mintinline{C}{0} & \mintinline{C}{0} & \mintinline{C}{0} & Forcing High (Synt, Sim)\\
+        \hline
+        Z & \mintinline{C}{0} & \mintinline{C}{0} & \mintinline{C}{0} & \mintinline{C}{0} & High Impedance (Synt, Sim, $t>0$)\\
+        \hline
+        W & \mintinline{C}{0} & \mintinline{C}{1} & \mintinline{C}{0} & \mintinline{C}{1} & Weak Unknown (Sim)\\
+        \hline
+        L & \mintinline{C}{0} & \mintinline{C}{0} & \mintinline{C}{0} & \mintinline{C}{1} & Weak Low (Sim)\\
+        \hline
+        H & \mintinline{C}{0} & \mintinline{C}{1} & \mintinline{C}{0} & \mintinline{C}{0} & Weak High (Sim)\\
+        \hline
+        - & \mintinline{C}{x} & \mintinline{C}{x} & \mintinline{C}{x} & \mintinline{C}{x} & Don't care (Synt, Sim)
+    \end{tabular}
+\end{table}
+
+\section{Festkomma Arithmetik}
+\textnormal{Für die verarbeitung in FPGA wird häufig eine Festkomma-Darstellung verwendet, welche effizienter in SW und HW ist als Gleitkomma-Verarbeitung.}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.8\columnwidth]{Bilder/Bild_2025-04-16_162525424.png}
+\end{figure}
+
+\textnormal{Hebt man die beschränkung von einem konstanten F auf, ergibt sich das sogenannte }\textbf{Block-Gleitkomma-Format }\textnormal{Der implizite Skalierungsfaktor von $2^{-F}$ verwendet. Wichtige Formeln:}\\
+\textnormal{Wertebereich in unsigned (dezimal):}
+
+\begin{equation*}
+    0 \leq \sum_{k=0}^{W-1} \leq 2^{W-F}-2^{-F}
+\end{equation*}
+
+\textnormal{Für signed Zahlen im 2er Komplement:}
+\begin{equation*}
+    -2^{W-F-1} \leq -b_{w-1}\cdot2^{W-F-1} + \sum_{k=0}^{W-2}b_k\cdot 2^{k-F} \leq 2^{W-F-1}-2^{-F}
+\end{equation*}
+
+\textnormal{Die Auflösung R ist im Festkommaformat über den gesamten Wertebereich gleich:}
+\begin{equation*}
+    R = 2^{-F}
+\end{equation*}0
+
+\subsection{Festkomma-Addition (mit numeric\_std)}
+\textnormal{Bei der Addition müssen die Operanden am gedachten Binärpunkt durch LSB-seitiges Auffüllen mit '0' ausgerichtet werden (Zero Padding). Wird in der Summe das Carry-Bit benötigt, muss der nach dem Zero-Padding längere Operand MSB-seitig um 1-Bit erweitert werden.}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.8\columnwidth]{Bilder/Bild_2025-04-16_163719307.png}
+\end{figure}
+
+\textnormal{Für das Festkomma-Format der Summe/Differenz gilt dann:}
+\begin{equation*}
+    W_S = max(F_A,F_B) + max(W_A-F_A,W_B-F_B) +1
+\end{equation*}
+\begin{equation*}
+    F_S = max(F_A,F_B)
+\end{equation*}
+\newcolumn
+
+\subsection{Festkomma-Multiplikation (mit numeric\_std)}
+\textnormal{Für die Multiplikation ist kein Zero-Padding oder Sign-Extension der Operanden nötig.}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.7\columnwidth]{Bilder/Bild_2025-04-16_164258401.png}
+\end{figure}
+
+\textnormal{Das Resultat entsteht dann:}
+
+\begin{equation*}
+    W_P = W_A + W_B \quad\quad F_P = F_A + F_B
+\end{equation*}
+
+\subsection{Implementationsbeispiel}
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=1pt,label=] {VHDL}
+use ieee.numeric_std.all;
+signal A : unsigned (4 downto 0);   -- W=5, F=1
+signal B : unsigned (4 downto 0);   -- W=5, F=3
+signal C : unsigned (7 downto 0);   -- result W=8, F=3
+
+-- A:   0XXXX.X00
+-- B:      XX.XXX
+-----------------
+-- S:   RRRRR.RRR
+
+S <= ('0' & A & "00") + B;
+\end{minted}
+
+\section{Gleitkomma-Format}
+\textnormal{Bei der Gleitkomma-Arithmetik verwendet E der W Bits zur Codierung der Lade des Binärpunktes und $M = W - E$ Bits für die Auflösung. Daraus folgt:}
+\begin{itemize}
+    \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item Der darstellbare Wertebereich wird erhöht
+    \item Die Auflösung are abhängig von der aktuelle Lage des Binärpunktes
+    \item der relative Fehler $\varepsilon \leq 2^{-M}$ über den gesamten Wertebereich
+\end{itemize}
+
+\textnormal{Float Zahlen wurden mit IEEE-754 standardisiert. Der Dezimal-Wert D einer normalisierten, binären IEEE-754 GK-Zahl ist:}
+\begin{equation*}
+    D = (-1)^s\cdot (1+m\cdot 2^{-M}) \cdot 2^{e-b}
+\end{equation*}
+
+\begin{table}[H]
+    \centering
+    \tabularcount
+    \begin{tabular}{p{1.5cm} p{6.7cm}}
+        \textbf{Legende:} & \\
+        $s$ & Wert des Vorzeichnenbits S\\
+        $m$ & Wert der vorzeichenlosen Mantisse mit M Bits\\
+        $e$ & Wert des vorzeichenlosen Exponenten mit E Bits\\
+        $b$ & Wert des Exponenten-Bias mit b$b=2^{E-1}-1$\\
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.8\columnwidth]{Bilder/Bild_2025-04-22_151247366.png}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.8\columnwidth]{Bilder/Bild_2025-04-22_151401299.png}
+\end{figure}
+
+\chapter{VHDL - Kombinatorische Logik}
+\begin{tcolorbox}[colback=LightBlue,colframe=DarkBlue,title=VHDL]
+    VHDL steht für Very High Speed Integrated Hardware Description Languaga und wird verwendet zur Dokumentation, Modellierung, Simulation und Schaltungssynthese von FPGA Chips
+\end{tcolorbox}
+
+\textbf{WICHTIG:} \textnormal{VHDL ist keine Programmiersprache, sondern eine Beschreibungssprache.}
+
+\section{FPGA}
+\textnormal{FPGA steht für Field Programmable Gate Array. FPGA sind per se keine Mikrocontroller, jedoch könnte man eine MCU damit konfigurieren. Der grosse Vorteil ist, dass mit FPGA fixe Algorithmen wie zum Beispiel FFT viel einfacher bzw. mit niedrigeren Taktfrequenzen realisierbar sind.}
+
+\section{Typischer VHDL Designflow}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.7\columnwidth]{Bilder/Bild_2025-02-25_153710902.png}
+\end{figure}
+
+\section{Grundlegende Konzepte}
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item Strukturierte Sprache angelehnt an Programmiersprachen\\ \mintinline{VHDL}{if, for, case}
+    \item Beschreibung von Schaltungs-Hierarchie und -'Verdrahtung'\\ \mintinline{VHDL}{entity, ports, architecture, component, signal}
+    \item Beschreibung von nebenläufigen Prozessen und Interaktionen\\ \mintinline{VHDL}{process, sensitivity list, concurrent statement,}\\
+    \mintinline{VHDL}{variables}
+    \item Modellierung elektronischer Signale als diskrete Logik \\ \mintinline{VHDL}{std_ulogic, std_logic, resolution function}
+    \item Parametrierung von Modellen\\ \mintinline{VHDL}{generics, configurations}
+\end{itemize}
+
+\section{VHDL Sprachelemente}
+
+\subsection{Bezeichner}
+\textnormal{Grossklein-Schreibung wird nicht unterschieden, die Sprache ist nicht case-sensitiv, Namen können beliebig lang sein. Es sind keine Spezialzeichen zugelassen ausser UNDERSCORE.}
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item \mintinline{VHDL}{<=}\textnormal{ Signalzuweiser}
+    \item Jedes Statement wird mit \mintinline{VHDL}{;} abgeschlossen
+    \item \mintinline{VHDL}{--}\textnormal{ Kommentare}
+\end{itemize}
+
+\textnormal{Signalzuweisung:}
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=1pt,]{VHDL}
+Inv_Out <= not Inv_In; -- Dieses Statement beschreibt 
+                       -- einen Inverter
+-- 'Das Signal Inv_In treibt Signal Inv_Out'
+\end{minted}
+
+\subsection{VHDL Komponenten}
+\textnormal{Jede VHDL-Komponente besteht mindestens aus den nachstehend dargestellten Elementen. Diese sind typischerweise in einer Datei zusammengefasst (XYZ.vhd). Eine Datei kann mehrere solcher Komponenten beinhalten.}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=1pt,]{VHDL}
+-- File:    MyComponent.vhd
+-- Author:  myself
+-- Date:    yesterday
+
+library ...     -- Library einbinden
+use ...         -- Packages aus Library bekanntgeben
+entity ...      -- Schnittstelle der Komponente gegen aussen
+architecture... -- Funktion (Innenleben) der Komponente
+\end{minted}
+\newcolumn
+
+\subsection{Entity}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.5\columnwidth]{Bilder/Bild_2025-02-25_160939540.png}
+\end{figure}
+
+\textnormal{Die Entity definiert die Schnittstelle nach aussen. Durch Ports werden die Anschlüsse gegen aussen definiert, welche beim Instanzieren im übergeordneten Design zu verdrahten sind. Die Entity kann zusätzliche Deklarationen enthalten.}\\
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=1pt,label=Definition eines Komponents]{VHDL}
+entity MyComponent is
+    port  (a_pi, b_pi:   in std_logic;
+           c_po:         out std_logic
+           -- x_pio:     inout std_logic, bidirektionaler Port
+          );
+    constant c_max_cnt: integer:= 20_000;
+end MyComponent;
+\end{minted}
+
+\subsection{Architecture}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.7\columnwidth]{Bilder/Bild_2025-02-25_162704550.png}
+\end{figure}
+\textnormal{Zu jeder Entity gehört mindestens eine Architecture. Falls mehrere Architectures vorhanden sind, mus mit Config-Anweisungen die richtige gewählt werden. Jede Architecture besteht aus einem Deklarationsteil und einem Implementierungsteil.}
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=1pt,label=Beschreibung der Architecture]{VHDL}
+architecture a1 of MyComponent is
+    -- Deklarationen (Signale, Komponenten)
+    signal tmp:     std_logic;
+begin -- Start Implementationsteil
+    tmp <=  a_pi or b_pi;
+    c_po <= tmp;
+end a1;
+\end{minted}
+
+\subsection{Strukturiertes Design}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  1\columnwidth]{Bilder/Bild_2025-02-25_163646540.png}
+\end{figure}
+
+\textnormal{Zur Benutzung bestehender VHDL-Komponenten ist eine Deklaration der Komponente im Deklarationsteil der Architecture und eine Instanziierung und Vertrahtung (port map) im Logikteil der Architecture nötig:}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=1pt,label=Benutzung bestehender VHDL-Komponenten]{VHDL}
+architecture struct of top is
+    signal a,b: std_logic;
+    -- Deklaration komponent
+    component MyComponent is
+    port( a_pi, b_pi: in std_logic;
+          c_po:       out std_logic
+        );
+    end component MyComponent;
+    begin
+        Inst1: MyComponent
+        port map( a_pi => a, -- 'a treibt a_pi'
+                  b_pi => b,
+                  c_po => c_po
+                );
+end struct;
+\end{minted}
+
+\subsection{Implementationsbeispiel}
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=1pt]{VHDL}
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+
+entity PCB is
+    port(
+        RESET_B: in std_logic;
+        ...
+        );
+end PCB;
+
+architecture Prototype of PCB is
+    signal POWER_GOOD, Y: std_logic;
+    component SN74AHC1G08 is
+        port( A: in std_logic;
+              B: in std_logic;
+              Y: out std_logic );
+        end component SN74AHC1G08;
+begin
+    U7: SN74AHC1G08
+        port map( A => POWER_GOOD,
+                  B => RESET_B,
+                  Y => Y );
+        ...
+end Prototype;
+\end{minted}
+\newcolumn
+
+\subsection{Generics}
+\textnormal{Generics sind statische Parameter für Design-Komponenten (Entities). Ihr Wert kann ausserhalb der Komponente definiert werden. Dadurch ist es möglich, bei der Instanzierung verschiedene Anwendungsfälle zu erfüllen. Generics sind in dieser Entity und jeder zugehörigen ARchitecture lesbar. Bei Simulation ist es wichtig die Randwerte zu testen.}
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=1pt]{VHDL}
+-- NAND gate mit flexibler Zahl and Eingaengen
+entity NAND_gate is
+    generic(
+        IW : integer := 2 -- inputwidth, default = 2
+    );
+    port(
+        InP :   in std_logic_vector(IW-1 downto 0);
+        OutP:   out std_logic;
+    );
+end NAND_gate;
+\end{minted}
+
+\textnormal{Instanzierung einer Entity mit Generic-Parameter:}
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=1pt]{VHDL}
+architecture rtl of top is
+    component NAND_gate is
+        generic(I: integer := 4 -- default = 4);
+        port(InP:   in std_logic_vector(IW-1 downto 0);
+             OutP:  out std_logic);
+    end component NAND_gate;
+
+begin
+    I1: NAND_gate
+    generic map(
+        IW => 8
+    )
+    port map(
+        InP => In1,
+        OutP => O1
+    );
+\end{minted}
+
+\subsection{Loop und Generate Statements}
+\textnormal{Bei der Implementierung von Komponenten mit Generic Parametern kommen häufig loop oder generate Statements zum Einsatz. Generate Statements existieren auf in if-Form.}
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=1pt]{VHDL}
+-- architecture using loop statement
+architecture A_loop of NAND_gate is
+
+begin
+    P_nand: process(InP)
+        variable tmp: std_logic;
+    begin
+        tmp := InP(0);
+        for i in 1 to IW-1 loop
+            tmp := tmp and InP(i);
+        end loop
+        OutP <= not tmp;
+    end process;
+end A_loop;
+\end{minted}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=1pt]{VHDL}
+-- identical with generate statement
+architecture A_gen of NAND_gate is
+    signal tmp: std_logic_vector (IW-1 downto 0);
+
+    begin
+        tmp(0) <= InP(0);
+        tree: for i in i to IW-1 generate
+            tmp(i) <= tmp(i-1) and InP(i);
+            invert: if i = IW-1 generate
+                OutP <= not tmp(i);
+            end generate
+        end generate
+end A_gen;
+\end{minted}
+
+\section{Parallelität}
+\textnormal{Eine grosse Anzahl an Flip Flops arbeitet gleichzeitig in digitaler Hardware. Diese Gleichzeitigkeit wird in VHDL als 'concurrent processes' (Prozesse) beschrieben. Der einzige Weg Signale auszutauschen sind Signale. Jedes Signal darf nur von genau einem Prozress getrieben werden.}
+
+\subsection{Prozesse}
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item Jeder Prozess kann optional mit einem Labael versehen werden
+    \item Die Reihenfolge der Prozesse innerhalb der Architecture ist bedeutungslos
+\end{itemize}
+
+\textnormal{4 Arten von Prozessen:}
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item \textbf{Concurrent Signal Assignment}\\
+    \mintinline{VHDL}{sigA <= not sigB;}
+    
+    \item \textbf{Conditional Signal Assignment}\\
+    \mintinline{VHDL}{stud <= happy     when mep >= C else}\\
+    \mintinline{VHDL}{        satisfied when mep >= E else}\\
+    \mintinline{VHDL}{        sad;}
+    
+    \item \textbf{Selected Signal Assignment}\\
+    \mintinline{VHDL}{with season select}\\
+    \mintinline{VHDL}{holiday <= seasisde   when summer,}\\
+    \mintinline{VHDL}{           skiining   when winter | spring,}\\
+    \mintinline{VHDL}{           none       when others;}
+
+    \item \textbf{Process Statement}\\
+    \mintinline{VHDL}{process}\\
+    \mintinline{VHDL}{begin}\\
+    \mintinline{VHDL}{end process;}
+\end{itemize}
+
+\subsection{Process Statement}
+\textnormal{Das Process Statement kann mehrere Signale treiben. Es beinhaltet eine Reihe von sequential statements die der Reihe nach ausgeführt werden. Lokale Variablen zur Zwischenspeicherung können genutzt werden.}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, label = Lokale Variablen und Sequential Statements]{VHDL}
+P1: process (i1, i2, i3)        -- sensitivity list
+    variable v_tmp : std_logic; -- local variables
+begin
+    v_tmp := '0';
+    if i1 = '1' and i2 = '0' then v_tmp := '1'; end if;
+    o1 <= v_tmp and i3;     -- process drives signal o1
+    o2 <= v_tmp xor i3;     -- process drives signal o2
+end process P1;
+\end{minted}
+
+\textnormal{Es gibt 3 sequential statements:}
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item signal assignment
+    \item variable assignment
+    \item if, case, for, loop, while, wait, assert, report (letzte 3 nur für simulation)
+\end{itemize}
+\textnormal{Concurrent/Selected/Conditional Signal Assignments sind Process Statements in Kurschreibweise.}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, label = Identische Ausdrücke:]{VHDL}
+-- Ausdruck 1
+stud <= happy       when mep >= C else
+        satisfied   when mep >= E else
+        sad;
+
+-- Ausdruck 2
+P1: process (mep)
+begin
+    if mep >= C then
+        stud <= happy;
+    elsif mep >= E then
+        stud <= statisfied;
+    else
+        stud <= sad;
+    end if;
+end process P1;
+\end{minted}
+\newcolumn
+
+\subsection{Prozess Aktivierung und Deaktivierung}
+\textnormal{Durch die Sensitivity List können Prozesse auf ausgewählte Signale sensitiv gemacht werden. Prozesse können mit einer Wait-Anweisung pausiert oder sensitiv gemacht werden (nur für Simulation)}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+wait;                   -- unendliches Warten
+wait on s1, s2;         -- wartet auf event von s1 oder s2
+wait until s1 = '1';    -- wartet bis Bedingung true
+wait for 1ms;           -- wartet für angegebene Zeit
+\end{minted}
+
+\subsection{Signale}
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item Name und Typ von Signalen müssen im Deklarationsteil der Architecture bekanntgemacht werden
+    \item Initialwerte der Signale nur in der Simulation wirksam
+    \item Jedes Signal ist nur innerhalb einer einzigen Architecture bekannt
+\end{itemize}
+
+\subsection{Variablen}
+\textnormal{Eine Variable wird im Wert sofort zugewiesen. Eine Variable ergibt bei der Synthese Speicherelemente, wenn sie gelesen wird bevor ihr im gleichen Prozessaufruf ein Wert zugewiesen wurde.}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+-- Variable als Platzhalter 
+-- Code simplifizierung => FFs = 1
+p_var_1 :   process(clk)
+    variable v  :   std_logic;
+begin
+    if rising_edge(clk) then
+        v   :=  a and b;
+        if c = '1' then
+            y1 <= d or v;
+        end if;
+    end if;
+end process;
+\end{minted}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+-- Variable als Beschreiber fuer
+-- Speicherverhalten
+-- # of FFs: 2
+p_var_2 :   process(clk)
+    variable v  :   std_logic;
+begin
+    if rising_edge(clk) then
+        if c = '1' then
+            v   :=  a and b;
+        end if;
+        y2 <= d or v;
+        end if;
+    end if;
+end process;
+
+-- wenn c/=1 ist v nicht bekannt! 
+-- es entsteht ein Register
+\end{minted}
+
+\begin{tcolorbox}[colback=LightBlue,colframe=DarkBlue,title=Achtung]
+In getakteten Prozessen erzeugt Lesen-vor-Schreiben von Variablen Register mit FFs.\\
+In kombinatorischen Prozessen erzeugt Lesen-vor-Schreiben von Variablen Latches.
+\end{tcolorbox}
+
+\textbf{Wichtig: }\textnormal{Das extensive Verwenden von Variablen ist ein Indiz, dass man noch viel an Programmieren denkt und noch nicht so viel an VHDL-Design. Bei Variablen ist es vom Synthesetool abhängig, ob alles funktioniert.}
+
+\subsection{Signale vs. Variablen}
+\textnormal{Variable Assignments sind sofort im nächsten Statement sichtbar, genau wie bei Variablen in einer Programmiersprache. Signale dagegen interagieren ausschliesslich mit der Eventqueue. Für die Simulation kann ein Propagation Delay mitgegeben werden:}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+sigA <= '1', '0' after 1 ms, 'Z' after 10 ms;
+sigB <= '1';        -- sofort
+\end{minted}
+\newcolumn
+
+\section{Datentypen}
+\textnormal{Es gibt Datentypen, welche nur in Simulation Sinn machen und von der Synthese nicht unterstützt sind:}
+
+\begin{table}[H]
+    \centering
+    \tabularcount
+    \begin{tabular}{l | l | l}
+        \textbf{Typ} & \textbf{Package} & \textbf{Simulation/Synthese}\\
+        \hline
+        \mintinline{VHDL}{std_logic}, \mintinline{VHDL}{std_ulogic}& IEEE 1164 & Synthese und Simulation\\
+        \hline
+        \mintinline{VHDL}{signed}, \mintinline{VHDL}{unsigned} & IEEE 1076.3 & Synthese und Simulation\\
+        \hline
+        \mintinline{VHDL}{integer} & IEEE 1076 & Synthese und Simulation\\
+        \hline
+        \mintinline{VHDL}{boolean}, \mintinline{VHDL}{bit} & IEEE 1076 & Synthese und Simulation\\
+        \hline
+        Aufzählungstypen & IEEE 1076 & Synthese und Simulation\\
+        & (user-defined) & \\
+        \hline
+        \mintinline{VHDL}{real} & IEEE 1076 & Simulation\\
+        \hline
+        \mintinline{VHDL}{time} & IEEE 1076 & Simulation\\
+        \hline
+        \mintinline{VHDL}{character} & IEEE 1076 & Simulation\\
+        \hline
+        \mintinline{VHDL}{file} & IEEE 1076 & Simulation
+    \end{tabular}
+\end{table}
+
+\begin{tcolorbox}[colback=LightBlue,colframe=DarkBlue,title=std\_ulogic]
+Das 'U' in ulogic ist nicht UNSIGNED. Es heisst unresolved und wird in der Synthese nicht unterstützt.
+\end{tcolorbox}
+
+\subsection{Integer}
+\textnormal{Der Integer Datentyp repräsentiert ganze Zahlen im Bereich $-2^{31}....2^{31}-1$. Der Wertebereich kann und sollte auf den tatsächlich genutzten Bereich eingeschränkt werden:}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+signal my_int : integer range -128 to 127;
+\end{minted}
+
+\textnormal{Die Zahlen können beliebig in verschiedenen Zahlensystemen dargestellt werden:}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+my_int <=    61         -- dezimal (default)
+my_int <= 10#61#        -- dezimal
+my_int <=  2#111101#    -- binaer
+my_int <=  8#75#        -- oktal
+my_int <= 16#3D#        -- hexadezimal
+\end{minted}
+
+\subsection{Subtypes}
+\textnormal{Ein Subtype unterstützt die gleichen Operationen wie sein Grundtyp. Natural und positive sind vordefinierte Subtypes vom Typ \mintinline{VHDL}{integer}.}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+subtype t_day is integer range 1 to 31; -- eigene Definition
+\end{minted}
+\newcolumn
+
+\subsection{Composite Types}
+\textnormal{Ein Array fasst Elemente vom gleichen Typ zusammen. Die Codierung des Arrays sollte so gemacht werden, dass die Modellierung von MSB/LSB korrekt verwendet werden.}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+type t_byte is array (7 downto 0) of std_logic; -- 7->MSB
+signal byte : std_logic_vector(7 downto 0);     -- identisch
+
+--- ARRAY ATTRIBUTES ---
+ArrayID'left(N)     -- left bound of index of dimension N
+ArrayID'right(N)    -- right bound of index of dimension N
+ArrayID'high(N)     -- upper bound of index of dimension N
+ArrayID'low(N)      -- lower bound of index of dimension N
+ArrayID'range(N)    -- index range of dimension N
+ArrayID'reverse_range(N)    -- reverse of index range of N
+ArrayID'length(N)   -- length of index range of dimension N
+ArrayID'ascending(N)-- right >= left ? for index range of N
+ArrayID'element     -- subtype of the elements of the array
+
+--- ARRAY AGGREGATES ---
+type t_map is array(1 to 4) of std_logic;
+-- positional associantion (implizit)
+constant c_map : t_map :=   ('Z', '0', '1', '1');
+-- named association (all identical to above)
+constant c_map : t_map := (1 => 'Z', 2 => '0', 
+                           3 => '1', 4 => '1');
+constant c_map : t_map := (1 => 'Z', 2 => '0', 3|4 => '1');
+constant c_map : t_map := (1 => 'Z', 2 => '0', others => '1');
+\end{minted}
+
+\textnormal{Ein record fasst Elemente unterschiedelichen Typs zusammen:}
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+type t_date is record
+    day     : t_day;
+    year    : positive;
+end record;
+\end{minted}
+
+\subsection{Signed/Unsigned}
+\textnormal{Signed/Unsigned sind Arrays von std\_logic Elementen. Sie werden als 2er-Komplement (signed) bzw. vorzeichenlose (unsigned) Binärzahl interpretiert. Um sie zu nutzen, muss das Package \mintinline{VHDL}{numeric_std} eingebunden werden.}
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+use IEEE.NUMERIC_STD.ALL;
+
+type UNSIGNED is array (NATURAL range <>) of STD_LOGIC;
+type SIGNED is array (NATURAL range <>) of STD_LOGIC;
+
+signal my_signed is signed(7 downto 0); 
+signal my_unsigned is unsigned(7 downto 0);
+\end{minted}
+
+\begin{tcolorbox}[colback=LightBlue,colframe=DarkBlue,title=Nicht mehr verwenden!]
+\mintinline{VHDL}{std_logic_arith} und \mintinline{VHDL}{std_logic_unsigned} sind hersteller-spezifisch und sollten nicht mehr verwendet werden.
+\end{tcolorbox}
+
+\subsection{Aufzählungstypen}
+\textnormal{Enumerationen (Aufzählungstypen) sind user-defined Typen. Ein Implementationsbeispiel ist:}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+type wine is (white, rose, red);
+
+signal beverage : wine := red;  -- signal with initialization
+\end{minted}
+\newcolumn
+
+\subsection{Typenumwandlung}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.8\columnwidth]{Bilder/Bild_2025-03-25_100601685.png}
+\end{figure}
+
+\chapter{VHDL - Synchrone Logik}
+\textnormal{Werden digitale Schaltungen komplexer, benötigt diese ein 'Gedächtnis' um Zustände speichern zu können. In den Speicher dürfen dabei nur gülticge Signalwerte und keine Transienten gelangen. Sie muss somit getaktet den Zustand Speichern (Getaktete Logik, Synchrone Logik, Sequentielle Logik)! Synchrone Logik benötigt ein Takt- oder Clock-Signal. Die synchronen Speicher haltet ihre Werte bis zum nächsten Takt konstant. Häufig wird dabei noch eine asynchrone Reset-Logik eingesetzt.}
+
+\section{Register/Flip-Flop}
+\textnormal{Speicher (Register) werden in komplexeren Beschreibungen benötigt. Hierzu werden die Symbole eines einzigen Flip Flops auch für Register verwendet, wobei die Nummer (Kardinalität) die Anzahl Flip Flops angibt.}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.5\columnwidth]{Bilder/Bild_2025-03-25_110531013.png}
+\end{figure}
+
+\textnormal{Zwischen den Registern ist kombinatorische Logik.}
+
+\section{Templates für synchrone Logik}
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+-- mit asynchronen Reset
+process (rst, clk)
+-- Delklarationen => Custom
+begin
+    if rst = '1' then
+        -- async reset
+        Q <= '0';
+    elsif rising_edge(clk) then
+        Q <= D;
+    end if;
+end process;
+\end{minted}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+-- ohne reset
+process (clk)
+-- Deklarationen => Custom
+begin
+    if rising_edge(clk) then
+        Q <= D;
+    end if;
+end process;
+\end{minted}
+\textbf{Achtung: }\textnormal{Zur Beschreibung NUR an der CUSTOM Stelle anpassen. Alles andere bleibt gleich. Die Sensitivitätsliste bleibt immer gleich!}
+\newcolumn
+
+\section{Signalverzögerungen in synchroner Logik}
+\textnormal{Signalverzögerungen sind abhängig vo Device- und Umgebungsparametern:}
+\begin{equation*}
+    T_{Delay} = T_0 \cdot K_{Voltage} \cdot K_{Temparature} \cdot K_{Process}
+\end{equation*}
+\textnormal{In synchronen Design wird eine worst-case Timing-Analyse gemacht:}
+\begin{equation*}
+    max(T_{Delay}) < T_{CLK} \pm T_{Skew}
+\end{equation*}
+\textnormal{Bei kombinatorischer Logik gibt es unendlich viele Timing-Analysen. Der CLOCK darf nicht kombinatorisch verarbeitet werden!!!}
+
+\section{Vor- und Nachteile synchroner Logik}
+\begin{itemize}[label=$+$]
+    \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item Ungültige Zwischenwerte und andere Signale haben keinen Einfluss auf Funktionalität
+    \item Alle signale sind stabil vor Speicherung der Werte
+    \item Deterministisches Verhalten unabhängig von Kombinatorischen Details
+    \item Systematisches Design/Test/Debut mit etablierten Tools, Methoden
+\end{itemize}
+\begin{itemize}[label=$-$]
+    \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item Max. Verarbeitungsgeschwindigkeit (max. Taktrate) ist durch Verzögerungszeit des längsten Pfades im Design bestimmt.
+    \item Evtl. höherer Energieverbrauch und EMV-Probleme durch Clock-Signal
+\end{itemize}
+
+\section{Goldene Regeln für synchrones Design}
+\begin{enumerate}
+\setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item Alle Signale in \textbf{3 Kategorien} eingeteilt und voneinander getrennt (Reset, Clock, Daten-Signale)
+    \item Clock und Reset werden im VHDL ausschliesslich wie im \textbf{Process-Template} für getaktete Logik angegeben verwendet.
+    \item Kombinatorische Prozesse werden wiefolgt behandelt: Ausschliessliches Verknüpfen von Datensignalen, Clock/Reset weder Input zum Prozess und werden nicht vom Prozess getrieben, Kein Datensignal Input zum Prozess von dem es getrieben wird.
+    \item Überprüfen und Einhalten von Timing-Constraints wird sichergestellt, dass alle Daten-Signale vor der nächsten aktiven Click-Flanke stabild sind.
+\end{enumerate}
+
+\chapter{FSM}
+\textnormal{Der Zustandsautomat ist ein Entwurfsmuster zur REalisierung ereignisgesteuerter Aktionsfolgen. Jede synchrone digitale Schaltung kann als FSM modelliert werden:}
+\begin{equation*}
+    o[k] = g(i[k],s[k]) \quad s[k+1] = f(i[k],s[k])
+\end{equation*}
+\begin{table}[H]
+    \centering
+    \tabularcount
+    \begin{tabular}{p{1.5cm} p{6.7cm}}
+        \textbf{Legende:} & \\
+        $k$: & diskrete Zeit $t=k\cdot T_{CLK}$, $k=0$ ist Reset-Zeitpunkt\\
+        $s$: & Zustand des Systems mit $s\in \{ S_0,S_1,...,S_N \}$\\
+        $i$: & Input des Systems mit $i \in \{ i_0, i_1, ..., i_M \}$\\
+        $o$: & Output des systems mit $i\in \{ 0_0, 0_1, ... , o_k \}$\\
+        $g$: & Outputfunktion, berechnet aktueller Zustand des Systems\\
+        $f$: & Next-State Funktion, berechnet nächsten Zustand des Systems
+    \end{tabular}
+\end{table}
+
+\section{State-Codierung}
+\textnormal{Es gibt zwei gängige Arten der State-Codierung in der FSM-Modellierung: binär und one-hot-encoding. Dabei ist es wichtig, parasitäre Zustände abzufangen und sie nicht zu vergessen:}
+
+\begin{table}[H]
+    \centering
+    \tabularcount
+    \begin{tabular}{l | l | l}
+        & \textbf{Binär Codierung} & \textbf{One-Hot-Encoding}\\
+        \hline
+        S0&\mintinline{VHDL}{00}&\mintinline{VHDL}{001}\\
+        S1&\mintinline{VHDL}{01}&\mintinline{VHDL}{010}\\
+        S2&\mintinline{VHDL}{10}&\mintinline{VHDL}{100}\\
+        \hline
+        parasitär & \mintinline{VHDL}{11} & \mintinline{VHDL}{011}, \mintinline{VHDL}{110}, ..\\
+        \hline
+        Anzahl FFs & $\text{log}_2(N) = 2$ & N = 3 \\
+        \hline
+        parasitäre Zustände & $2^{\text{log}_2(N)}-N$ & $2^N-N$
+    \end{tabular}
+\end{table}
+
+\newcolumn
+
+\section{Typen}
+\begin{tcolorbox}[colback=LightBlue,colframe=DarkBlue,title={N, M, K?}]
+    \begin{tabular}{p{0.6cm} p{6.7cm}}
+        $N:$ & Anzahl der möglichen Zustände des Automaten\\
+        $M:$ & Anzahl der möglichen Inputkombinationen\\
+        $K:$ & Anzahl der möglichen Outputkombinationen\\
+    \end{tabular}
+\end{tcolorbox}
+
+\subsection{Mealy}
+\begin{equation*}
+    o[k] = g(i[k],s[k]) \quad s[k+1] = f(i[k],s[k])
+\end{equation*}
+\textnormal{$N,\:M,\:K$ beliebig.}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\columnwidth]{Bilder/Bild_2025-04-01_110751898.png}
+\end{figure}
+
+\subsection{Moore}
+\begin{equation*}
+    o[k] = g(s[k]) \quad s[k+1] = f(i[k],s[k])
+\end{equation*}
+\textnormal{$K\leq N$}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\columnwidth]{Bilder/Bild_2025-04-01_110952589.png}
+\end{figure}
+
+\subsection{Medvedev}
+\begin{equation*}
+    o[k] = s[k] \quad s[k+1] = f(i[k],s[k])
+\end{equation*}
+\textnormal{$K= N$}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\columnwidth]{Bilder/Bild_2025-04-01_111156753.png}
+\end{figure}
+
+\section{Implementierung}
+\textnormal{Das gewünschte Verhalten der FSM muss für alle möglichen Kombinationen der Eingänge spezifiziert und entsprechend implementiert werden. Durch die binäre Codierung  können parasitäre Zustände entstehen. Diese müssen in der Implementierung abgefangen werden. Ansonsten würde ein Lock-Up entstehen. In der Praxis kann die gleiche FSM Mealy-/Moore-Ausgänge besitzen. Diese sollten bevorzugt in zwei getrennten Prozessen modelliert werden. Medvedev-Counter werden typischerweise in einem VHDL Prozess modelliert.}
+\newcolumn
+
+\subsection{Code Template}
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+type state is (S0, S1, S2),
+signal c_st, n_st : state;
+
+-- memorizing process
+p_seq: process (rst, clk)
+begin
+    if rst = '1' then
+        c_st <= S0;
+    elsif rising_edge(clk) then
+        c_st <= n_st;
+    end if;
+end process;
+\end{minted}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+-- memoryless process
+p_com: process(i, c_st)
+begin
+    -- default parameters
+    n_st <= c_st;   -- remain in current state
+    o    <= '1';    -- most frequent value
+    -- specific assignments
+    case c_st is
+        when S0 => 
+            if i = "00" then o <= '0'; n_st <= S1;
+            end if;
+        when S1 => 
+            if i = "00" then n_st <= S2;
+            elsif i = "11" then n_st <= S0;
+            end if;
+        when S2 =>
+            if i = "10" then o <= '0'; n_st <= S2;
+            if i = "11" then n_st <= S1;
+            end if;
+        when others =>
+            n_st <= S0;
+    end case;
+end process;
+\end{minted}
+
+\section{Goldene Regeln FSM-Implementierung}
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item Eingangssignale der FSM und der aktuelle Zustand müssen in der sensitivity list aufgeführt werden.
+    \item Jedem Ausgangssignal muss für jede mögliche Kombination von Eingangswerten ein wert zugewiesen werden.
+    \item Parasitäre Zustände sollten mittels others abgefangen werden
+    \item Ausser Clock und Reset dürfen keine Signale in die sensitivity list aufgenommen werden
+    \item Das den Zustand repräsentierende Signal muss einen Reset Wert erhalten.
+\end{itemize}
+\newcolumn
+
+\chapter{Asynchrone Signale}
+\textnormal{Auch in synchronen Designs treten asynchrone Signale auf. Bevor diese Verwendet werden können, müssen diese an einem Punkt synchronisiert werden. Bei Nichtbeachtung von Setup/Hold Zeiten der Flip Flops kann es zu metastabilen Zuständen kommen. Asynchrone Vektorsignale können über ein Handshake-Protokoll oder über Dual-Port FIFO zu verwenden.}
+
+\begin{tcolorbox}[colback=LightBlue,colframe=DarkBlue,title=Metastabilität]
+\textnormal{Durch Verletzung der Setup/Hold Zeit kann Metastabilität hervorgerufen werden. Der Wert am Ausgang eines Speicherelementes in diesem Zustand ist unbestimmt. Metastabilität wird so berechnet:}
+\begin{equation*}
+    t_{meta,reserve} < t_{allowed} = \frac{1}{f_{clk}} - t_{pd} - t_{su}
+\end{equation*}
+\textnormal{Die Warscheindlichkeit dass diese Bedingung nicht erfüllt ist, berechnet sich wiefolgt:}
+\begin{equation*}
+    t_{MTBF} = \frac{e^{K_2\left( \frac{1}{f_{clk}} - t_{pd} - t_{su} \right)}}{K_1 f_{clk} f_d}
+\end{equation*}
+\textnormal{$K_1$ $K_2$ sind Prozesskonstanten, $f_d$ ist Schaltfrequenz des asynchronen Signals.}
+\end{tcolorbox}
+
+\section{Synchronisation asynchroner Signale}
+\textnormal{Keine Synchronisation ist schlecht, die ganze Schaltung kann theoretisch asynchron werden. Die Synchronisation mit einem Flip Flop (Sync1-FF) ist gefährlich, da trotz Synchronisation noch Metastabilität auftreten kann. Das Sync2-FF ist am sichersten (zwei serielle D-FF) da es sehr unwarscheinlich ist, dass zwei FF hintereinander metastabil werden.}
+
+\section{Synchronisierung binärer Datensignale}
+\textnormal{Einfache Synchronisierung:}
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+process(clk, rst)
+begin
+    if rst = '1' then
+        sync <= "00";
+    elsif rising_edge(clk) then
+        sync(0) <= async;
+        sync(1) <= sync(0;
+    end if;
+end process;
+\end{minted}
+
+\textnormal{Synchronisierung mit Flankendetektion:}
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+enb <= sync(1) and not sync(2);
+process(rst, clk)
+begin
+    if rst = '1' then
+        sync >= "000";
+    elsif rising_edge(clk) then
+        sync(0) <= async;
+        sync(1) <= sync(0);
+        sync(2) <= sync(1);
+    end if;
+end process;
+\end{minted}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.7\columnwidth]{Bilder/Bild_2025-04-01_143651758.png}
+\end{figure}
+\newcolumn
+
+\section{Reset Synchronisierung}
+\textnormal{Man unterscheidet active high, active low und der aktivierenden bzw deaktivierenden Flanke:}
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item Synchroner Reset:
+        \begin{itemize}
+        \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+            \item Nur funktionstüchtig wenn Clock-Signal aktiv
+            \item Normale Synchronisierung wie für binäre Datensignale
+        \end{itemize}
+    \item Asynchroner Flanke:
+        \begin{itemize}
+        \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+            \item Auch ohne Clock Signal funktionstüchig $\rightarrow$ Functional Safety
+            \item Spezielle Synchronisierung damit alle FFs im gleichen CC freigegeben werden
+        \end{itemize}
+\end{itemize}
+
+\section{Entprellen durch Blanking}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  \columnwidth]{Bilder/Bild_2025-04-01_144705114.png}
+\end{figure}
+
+\chapter{Drehgebersignale}
+\textnormal{Pro Klick eines Drehschalters treten alle 4 verschiedenen Eingangskombinationen von AB einmal auf. Die Reihenfolge der Kombinationen bestimmt die Drehrichtung. Wert AB im Ruhezustand ist nicht definiert. Fünf Zustände innerhalb von einer Mealy-FSM kann die Drehrichtung decodieren.}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.5\columnwidth]{Bilder/Bild_2025-04-01_150520014.png}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.5\columnwidth]{Bilder/Bild_2025-04-01_150801363.png}
+\end{figure}
+
+\chapter{PWM / DAC}
+\textnormal{Bei der DA-Wandlung mittels PWM wird das Tastverhältnis einer periodischen Pulsfolge so gesteuert, dass der über eine Periode gemittelte Analogwert dem digitalen Inputwert entspricht. Ein Referenzsignal, welches benötigt wird, ist eine Sägezahnfunktion Zähler.}
+\newcolumn
+
+\section{DAC mit PWM}
+\textnormal{Die Wandlungsrate muss unter der Grenzfrequenz des analogen Tiefpass liegt:}
+
+\begin{equation*}
+    f_{DAC} = \frac{f_{CNT}}{2^N-1} = \frac{f_{CLK}}{P(2^N-1)}
+\end{equation*}
+\begin{table}[H]
+    \centering
+    \tabularcount
+    \begin{tabular}{p{1.5cm} p{6.7cm}}
+        \textbf{Legende:} & \\
+        $f_{DAC}$ & Wandlungsrate $[Hz]$\\
+        $f_{CNT}$ & Zählfrequenz (Zeitbasis Zähler) $[Hz]$\\
+        $f_{CLK}$ & Taktfrequenz FPGA $[Hz]$\\
+        $P$ & Prescale Wert\\
+        $N$ & Anzahl Bits
+    \end{tabular}
+\end{table}
+
+\textnormal{Um einen N-bit Digitalwert auf ein Tastverhältnis von 0...100\% abbilden zu können muss der Counter von 0 bis $2^N-2$ zählen, um $2^N-1$ Schritte darstellen zu können.}
+
+\begin{equation*}
+    duty-cycle = \frac{d_{in}\cdot 100\%}{2^N-1}
+\end{equation*}
+\begin{table}[H]
+    \centering
+    \tabularcount
+    \begin{tabular}{p{1.5cm} p{6.7cm}}
+        \textbf{Legende:} & \\
+        $duty-cycle$ & Tastverhältnis\\
+        $d_{in}$ & digitaler Inputwert\\
+        $N$ & Anzahl Bits
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  \columnwidth]{Bilder/pwm.pdf}
+\end{figure}
+\newcolumn
+
+\chapter{FPGA}
+\textnormal{FPGA (Field Programmable Gate Array) sind programmierbare Bausteine wie bspw. MCUs, wobei sich dabei das 'Programmieren' bzw. 'Beschreiben' auf den FPGA-internen Speicher ist. Ein Bitstream, welcher aus der Software-Umgebung genieriert wird, programmiert diesen Speicher.}
+
+\section{Iterative Schritte des FPGA-Designs}
+\begin{enumerate}
+    \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item Spezifikation
+    \begin{itemize}
+    \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+        \item Erstellen von Funktions- und Testspezifikation.
+        \item Vorgaben zum strukturellen Aufbau des Designs
+    \end{itemize}
+    
+    \item Architektur Entwurf
+    \begin{itemize}
+    \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+        \item Die Architektur wird in Blockdiagrammen festgehalten. Daraus ergeben sich die Interfaces der Entities.
+        \item Je nach Komplexität werden für einzelne Entities die darin verwendeten Prozesse dokumentiert und RTL-Schemas erstellt.
+        \item Für alle FSMs wird ein Zustandsdiagramm erstellt. Dabei wird der FSM-Typ festgelegt.
+    \end{itemize}
+
+    \item VHDL Implementierung
+    \begin{itemize}
+    \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+        \item Bei der Implementierung wird sich stur an die VHDL-Templates für synchrone Logik gehalten. Die Templates für FSM sind ebenfalls Empfehlung.
+        \item Angemessene Kommentare gliedern den Code
+    \end{itemize}
+
+    \item Design Constraints
+    \begin{itemize}
+    \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+        \item In Minimum werden alle top-level Ports Location Constraints und für den Clock ein Period Constraint gesetzt.
+    \end{itemize}
+
+    \item Probe-Synthese (RTL Analysis)
+    \begin{itemize}
+    \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+        \item Architektur / VHDL-Code werden überarbeitet, bis bei der Synthese keine kritischen Warnungen mehr auftreten.
+        \item Überspringen dieses Schrittes macht das Simulationsresultat wertlos.
+        \item Konsistenzcheck: Vergleich zwischen erwarteten Anzahl von FFs und der tatsächlich vorhandenen Anzahl.
+    \end{itemize}
+
+    \item Simulation
+    \begin{itemize}
+    \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+        \item Erstellen einer VHDL-Testbench und Simulation des Designs gemäss Spezifikation
+        \item Vergleich von erwarteten und wirklichen Ausgaben
+    \end{itemize}
+
+    \item FPGA Implementierung
+    \begin{itemize}
+    \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+        \item Run Implementation in Vivado zum Ausführen von Optimization und Place\&Route
+        \item Treten bei der statischen Timinganalyse Fehler auf, sollte primär die Architektur überdacht werden.
+    \end{itemize}
+
+    \item HW-Test
+    \begin{itemize}
+    \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+        \item Nach Bitstream-Generierung und -Download wird das Design gemäss Spezifikation getestet
+    \end{itemize}
+\end{enumerate}
+
+
+\section{Slice Logic (SLICEL)}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.6\columnwidth]{Bilder/Bild_2025-03-25_102404835.png}
+\end{figure}
+\textnormal{Die Slice Logik besteht aus:}
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item LUT
+    \item FF / Latch
+\end{itemize}
+\newcolumn
+
+\section{Routing Ressourcen}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.6\columnwidth]{Bilder/Bild_2025-03-25_102715262.png}
+\end{figure}
+\textnormal{Das Routing im FPGA geschieht in der Switch Matrix. Die Routing Kanäle befinden sich zwischen Slice Logiken. Die Konfigurationsspeicher bestehen aus sechs Transistoren und werden durch Bitstream gesetzt.}
+
+\section{Schaltungssynthese FPGA}
+\begin{enumerate}
+\setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item Die Synthese übersetzt das VHDL-Modell zunächst in eine RTL-Beschreibung die aus Registern und kombinatischen Blöcken unterschiedlicher Granularität besteht. In einem zweiten Schritt wird eine Netzliste erzeugt, die nur noch aus Elementen besteht, welch in den Slices des Ziel-FPGA verfügbar sind.
+    \item Implementierung - Der \textbf{Initialize}-Prozess bindet Constraints und bestehende Netzlisten ins Design ein.\\
+    Der \textbf{Optimize}-Prozess pack die Primitives der synthetisierten Netzliste in Slices. Dabei wird versucht alles zu vereinfachen um den Hardware-Gebrauch zu vermindern\\
+    Der \textbf{Place}-Prozess weist den verwendeten Slices konkrete CLBs und die physikalische Lage im FPGA zu. Die möglichst einfache Verknüpfung ist dabei am wichtigsten.\\
+    Der \textbf{Route}-Prozess definiert die Verbindungen zwischen den CLBs und den IO-Pins unter Beachten der vom Designer gebenenen Timing Constraints.\\
+    Der \textbf{Static Timin Analysis} überprüft ob die erzeugte FPGBA-Schaltung diese Timing Constraints erfüllt.
+    \item Die Bitstream Generierung erzeugt das FPGA-Konfigurationsfile.
+\end{enumerate}
+
+\section{BRAM}
+\textnormal{Die Anzahl benötigter BRAM Blöcke ist direkt abhängig mit der Sampletiefe und der Wortbreite der zu beobachtenden Signale im ILA (Integrated Logic Analyzer). Der FPGA in DIDE besitzt 60 BRAM Blöcke. Das Tool akann folgende Blöcke verwenden:}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.8\columnwidth]{Bilder/Bild_2025-04-29_145711218.png}
+\end{figure}
+
+\textnormal{Die Wortbreite ist eine Zweierpotenz und maximaler Speicher ist 32K. Durch die BRAM Blöcke kann der Speicherbedarf der ILA vorhergesagt werden. Ein Beispiel:}\\
+
+\textnormal{Das beobachtbare Zeitfenster $T_{win}$ muss grösser als $400\mu s$ sein. Es folgt:}
+
+\begin{equation*}
+    N_S = \frac{T_{win}}{T_{CLK}} = 50000 \rightarrow N_S = 64K
+\end{equation*}
+\newcolumn
+
+\textnormal{Die Anordnung der BRAM kann wiefolgt gemacht werden:}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  0.4\columnwidth]{Bilder/Bild_2025-04-29_151013688.png}
+\end{figure}
+
+\textnormal{Für diesen ILA werden somit 24 BRAM Blöcke verwendet.}
+
+\chapter{VHDL Packages}
+\textnormal{In Packages werden Deklarationen, die an mehreren Orten im Design benötigt werden. Selbstdefinierte Typen, welche für Entity Ports verwendet werden sollen, müssen zwingend in einem Package deklariert werden. Jedes Package besteht aus einem Deklarationsteil und einem optionalen Implementierungsteil. Packages mit Subprograms erfordern immer inen Implementierungsteil.}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+package my_pkg is
+    type mix_rec is record
+        element1:   std_logic;
+        element2:   natural;
+    end record;
+
+    constant const1:    natural := 7;
+
+    function f1(a,b:mix_rec) return std_logic;
+end my_pkg;
+
+package body my_pkg is
+    function f1(a,b:mix_rec) return std_logic is
+    begin
+        return a.element1 or b.element1;
+    end f1;
+end my_pkg;
+\end{minted}
+
+\chapter{VHDL Libraries}
+\textnormal{VHDL Design Units sind in Libraries organisiert. Der Name der Default-Bibliothek ist work. Alle anderen Bibliotheken müssen im Design Tool angelegt werden. Auf Deklarationen aus einem Package kann man direkt Bezug nehmen über \mintinline{VHDL}{Library.Package.Name}. Use Clauses verwendet man um den Schreibaufwand zu verringern. Über diese kann man auf einzelne oder alle Deklarationen eines Packages in verküzter Form zugreifen.}
+
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+library myLib;
+
+use myLib.my_pkg.mix_rec;
+use myLib.my_pkg.all;
+-- reference without use clause
+entity E1 is
+    port(
+        I   :   in myLib.my_pkg.mix_rec;
+        O   :   out myLib.my_pkg.mix_rec;
+    );
+-- reference with use clause
+entity E2 is
+    port(
+        I   :   in mix_rec;
+        O   :   out mix_rec;
+    );
+\end{minted}
+\newcolumn
+
+\chapter{Hand-Made MCU}
+\textnormal{Wird eine 16-Bit MCU gebaut, bedeutet das eine Data-Width von 16 ($DW = 16Bit$). Es handelt sich um ein Single-Master Bussystem mit konstanter Leselatenz. Memory Map ist Datenwort orientiert: hinter jeder Adresse liegt die gesamte Wortbreite.}
+
+\section{Speicher-Modellierung (ROM/RAM)}
+\textnormal{Adressierbare ROM und RAM können im FPGA aufgebaut werden aus:}
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\setlength{\parskip}{0pt}
+    \item Slice Logik (LUT, FF)
+    \item Spezielle Makrozelle (Block RAM / BRAM)
+    \item Konfigurations-RAM (distributed Momory)
+\end{itemize}
+
+\textnormal{RAMs sind im FPGA immer getaktete, synchrone Speicher. ROMs können auch kobinatorisch sein (wenn nicht aus BRAM). Nur kleiner Speicher soll man in LUT/FF beschreiben. Für grössere Speicher kann man Ressourcen sparen, indem man den IP-CoreGenerator Tool erzeugt werden.}
+
+\subsection{Behavioral ROM/RAM-Modellierung}
+
+\textnormal{Benötigt 0FF, weil kein synchrones Design ist:}
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+-- combinational ROM
+library IEEE;
+use IEEE.STD_LOGIC_1164.all;
+use IEEE.Numeric_Std.all;
+
+entity crom is
+    generic (
+        AW  :   integer :=  3;
+        DW  :   integer :=  8;
+    );
+
+    port (
+        addr    :   in  std_logic_vector(AW-1 downto 0);
+        Dout    :   out std_logic_vector(DW-1 downto 0);
+    );
+end entity crom;
+
+architecture Behav of crom is
+    type t_rom is array(0 to 2**AW-1) of
+    std_logic_vector(DW-1 downto 0);
+    constant rom : t_rom := (X"1A", X"1B", X"1C", X"1D");
+
+begin
+    -- missing rising edge condition
+    Dout <= rom(to_integer(unisgned(addr)));
+end architecture Behav;
+\end{minted}
+\newcolumn
+
+\textnormal{Synchrones RAM mit 'write before read':}
+\begin{minted}[frame=lines, framesep=1mm, baselinestretch=1.1, fontsize=\footnotesize, linenos=true, numbersep=2pt, ]{VHDL}
+-- synchronical RAM
+entity sram is
+    generic(
+        AW  :   integer :=  4;
+        DW  :   integer :=  8;
+    );
+    port(
+        clk     :   in std_logic;
+        we      :   in std_logic;
+        addr    :   in std_logic_vector(AW-1 downto 0);
+        Din     :   in std_logic_vector(DW-1 downto 0);
+        Dout    :   in std_logic_vector(DW-1 downto 0);
+    );
+end entity sram;
+
+architecture Behav of sram is
+    type t_ram is array(0 to 2**AW-1) of
+    std_logic_vector(DW-1 downto 0);
+
+    signal  ram     :   t_ram;
+    signal  r_addr  :   std_logic_vectur(AW-1 downto 0);
+begin
+    P_ram   :   process(clk)
+    begin
+        if rising_edge(clk) then
+            if we = '1' then
+                ram(to_integer(unsigned(addr))) <= Din;
+            end if;
+            r_addr <= addr;
+        end if;
+    end process;
+    Dout <= ram(to_integer(unsigned(r_addr)));
+end architecture Behav;
+\end{minted}
+
+\subsection{Berechnungen}
+\textnormal{Die Adress- und Datenbreite kann aus den Generics oder aus dem Daten- bzw. Adressregister gelesen werden. Die Kapazität ist:}
+\begin{equation*}
+    C = 2^{AW}\cdot DW[Bit] = \frac{2^{AW}\cdot DW}{1024}[kBit]
+\end{equation*}
+
+\textnormal{Als Constant definierte ROM Speicher sind keine FFs! Wird eine Signal-Ebene als Input/Output verknüpft, wird diese Ebene als Register und nicht als FF interpretiert. Die verbleibenen Signal-Ebenen definieren die Anzahl FFs.}
+\begin{equation*}
+    n\:FFs = Ebenen\cdot DW
+\end{equation*}
+
+\textnormal{Ist ein Shift-Register vorhanden, definiert die Anzahl der Ebenen die Latenz in Clockzyklen:}
+\begin{equation*}
+    L[cc] = Ebenen
+\end{equation*}
+\newcolumn
+
+\section{RISC CPU}
+\textnormal{Die RISC CPU besitzt acht 16bit Register (R0...R7, davon 3 Bit Register ID). Somit sind es maximal 32 Befehle, welche im Instruktioinssatz sein können. Im Instruktionszyklus werden 5 Schritte gemacht:}
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item IF: Instruction Fetch
+    \item ID: Instruciton Decode
+    \item EX: Execute
+    \item MA: Memory Access
+    \item RW: Register Write-Back
+\end{itemize}
+
+\textnormal{Alle Instruktionen ausser ld und st, benötigen nur die ersten 3 Schritte des Instruktionszyklus. Die vier Flags Z(zero), N(negative), C(carry), O(overflow) werden durch ALU-Befehle aktualisiert.}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  \columnwidth]{Bilder/Bild_2025-06-02_094346423.png}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  \columnwidth]{Bilder/Bild_2025-06-02_095850577.png}
+\end{figure}
+\newcolumn
+
+\section{GPIO}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width =  \columnwidth]{Bilder/Bild_2025-06-02_094804699.png}
+\end{figure}
+
+\textnormal{Die Software greift auf die Peripherieregister über den System Bus zu. Jedes Register hat eine unique System Adresse und beinhaltet ein oder mehr Register Felder.}
